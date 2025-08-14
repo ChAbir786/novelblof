@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>بلاگ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="container">
+    <header class="site-header">
+      <div class="brand">
+        <div class="logo">UM</div>
+        <div>
+          <div class="site-title">ام حوا بلاگ</div>
+          <div style="font-size:12px;color:var(--muted)">تفصیلی صفحہ</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="loginBtn" class="btn">Sign in</button>
+        <button id="logoutBtn" class="btn hidden">Sign out</button>
+        <button onclick="location.href='index.html'" class="btn secondary">Home</button>
+      </div>
+    </header>
+
+    <main style="margin-top:18px">
+      <div id="article" class="blog-article card">Loading…</div>
+
+      <div class="controls">
+        <button id="likeBtn" class="like-btn">❤️ <span id="likeText">Like</span></button>
+        <div class="count"><span id="likeCount">0</span></div>
+      </div>
+
+      <section class="comments card">
+        <h3>تبصرے</h3>
+
+        <div id="commentFormArea" style="margin-top:8px">
+          <input id="commentName" class="input" placeholder="نام (خالی چھوڑo to 'Guest')" />
+          <textarea id="commentText" class="input" placeholder="اپنا تبصرہ لکھیں..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="postComment" class="btn">Post</button>
+            <button id="clearComment" class="btn secondary">Clear</button>
+          </div>
+        </div>
+
+        <div id="commentList" style="margin-top:14px"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDWppb-LYaU2Qk4SIN_8TFEeJMlBvmy7-8",
+      authDomain: "login-6b587.firebaseapp.com",
+      projectId: "login-6b587",
+      storageBucket: "login-6b587.firebasestorage.app",
+      messagingSenderId: "994966645424",
+      appId: "1:994966645424:web:e0c6afc835997d4056a975",
+      measurementId: "G-Y1CFFDG00N"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const ADMIN = "ummehawa464@gmail.com";
+
+    // get blog id
+    const params = new URLSearchParams(location.search);
+    const BLOG_ID = params.get('id');
+
+    // auth (optional, only for admin deletion)
+    document.getElementById('loginBtn').onclick = () => auth.signInWithPopup(provider).catch(e => alert(e.message));
+    document.getElementById('logoutBtn').onclick = () => auth.signOut();
+    let currentUser = null;
+    auth.onAuthStateChanged(u => {
+      currentUser = u;
+      if (u) {
+        document.getElementById('loginBtn').classList.add('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('loginBtn').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.add('hidden');
+      }
+    });
+
+    // Load blog content + likes
+    const blogRef = db.collection('blogs').doc(BLOG_ID);
+    blogRef.onSnapshot(doc => {
+      if (!doc.exists) { document.getElementById('article').innerText = 'Blog not found.'; return; }
+      const d = doc.data();
+      document.getElementById('article').innerHTML = `<h1>${escapeHtml(d.title)}</h1><div class="body">${escapeHtml(d.content)}</div>`;
+      document.getElementById('likeCount').innerText = d.likes || 0;
+    });
+
+    // Likes WITHOUT sign in — use localStorage token to allow one-like-per-browser
+    const likesRef = db.collection('likes').doc(BLOG_ID);
+    // ensure doc exists
+    likesRef.get().then(s => { if (!s.exists) likesRef.set({ count: 0 }).catch(() => { }); }).catch(() => { });
+
+    // render likes (from blogs.likes field is authoritative for display; likesRef used for tokenless transactions)
+    document.getElementById('likeBtn').addEventListener('click', async () => {
+      const key = 'umhaawa_like_' + BLOG_ID;
+      const liked = localStorage.getItem(key) === '1';
+      try {
+        if (liked) {
+          // unlike: decrement if >0
+          await db.runTransaction(async t => {
+            const b = await t.get(blogRef);
+            const cur = (b.exists && b.data().likes) ? b.data().likes : 0;
+            t.update(blogRef, { likes: Math.max(0, cur - 1) });
+          });
+          localStorage.removeItem(key);
+          document.getElementById('likeText').innerText = 'Like';
+        } else {
+          // like: increment atomically
+          await db.runTransaction(async t => {
+            const b = await t.get(blogRef);
+            const cur = (b.exists && b.data().likes) ? b.data().likes : 0;
+            t.update(blogRef, { likes: cur + 1 });
+          });
+          localStorage.setItem(key, '1');
+          document.getElementById('likeText').innerText = 'Unlike';
+        }
+      } catch (e) {
+        console.error('Like error', e);
+        alert('Kuch wrong hua. Console dekho.');
+      }
+    });
+
+    // Comments WITHOUT sign in
+    const commentsCollection = blogRef.collection ? blogRef.collection('comments') : db.collection('blogs').doc(BLOG_ID).collection('comments');
+
+    // render comments
+    function renderComments() {
+      commentsCollection.orderBy('createdAtLocal', 'asc').onSnapshot(snap => {
+        const list = document.getElementById('commentList'); list.innerHTML = '';
+        snap.forEach(doc => {
+          const c = doc.data(); const id = doc.id;
+          const div = document.createElement('div'); div.className = 'comment';
+          const who = escapeHtml(c.name || 'Guest'); const when = c.createdAtLocal ? new Date(c.createdAtLocal).toLocaleString() : '';
+          div.innerHTML = `<div class="who">${who} <span class="meta">${when}</span></div>
+                         <div class="text">${escapeHtml(c.text)}</div>`;
+          // if admin signed in, show delete
+          if (currentUser && currentUser.email === ADMIN) {
+            const del = document.createElement('button'); del.className = 'btn'; del.style.marginTop = '8px'; del.textContent = 'Delete';
+            del.onclick = async () => {
+              if (!confirm('Delete this comment?')) return;
+              await commentsCollection.doc(id).delete();
+            };
+            div.appendChild(del);
+          }
+          list.appendChild(div);
+        });
+      });
+    }
+    renderComments();
+
+    // post comment
+    document.getElementById('postComment').onclick = async () => {
+      const name = (document.getElementById('commentName').value || '').trim() || (currentUser ? (currentUser.displayName || currentUser.email) : 'Guest');
+      const text = (document.getElementById('commentText').value || '').trim();
+      if (!text) return alert('Comment likho pehle.');
+      try {
+        await commentsCollection.add({
+          name, text,
+          createdAtLocal: Date.now(),
+          timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById('commentText').value = '';
+        document.getElementById('commentName').value = currentUser ? (currentUser.displayName || currentUser.email) : '';
+      } catch (e) {
+        console.error('Comment error', e);
+        alert('Comment add karne mein error. Console dekho.');
+      }
+    };
+
+    // clear
+    document.getElementById('clearComment').onclick = () => { document.getElementById('commentText').value = ''; document.getElementById('commentName').value = ''; };
+
+    function escapeHtml(s) { if (!s) return ''; return s.replace(/[&<>"']/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[t])); }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,284 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --muted: #6b7280;
+  --accent: #8B0000;
+  --accent-2: #357ac7;
+  --radius: 12px;
+  --shadow: 0 8px 28px rgba(13, 18, 25, 0.06);
+}
+
+* {
+  box-sizing: border-box
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, "Noto Nastaliq Urdu", serif;
+  background: var(--bg);
+  color: #111
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none
+}
+
+.container {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 0 16px
+}
+
+/* header */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(90deg, #ffffff, #fff7f7);
+  padding: 14px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.site-title {
+  font-family: 'Noto Nastaliq Urdu', serif;
+  font-size: 20px
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center
+}
+
+/* grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 20px
+}
+
+/* card */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column
+}
+
+.card .meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 18px
+}
+
+.card p {
+  color: #333;
+  margin: 10px 0;
+  line-height: 1.7;
+  font-family: 'Noto Nastaliq Urdu', serif
+}
+
+/* read more button */
+.btn {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer
+}
+
+.btn.secondary {
+  background: #444
+}
+
+/* upload form */
+.upload-form {
+  max-width: 900px;
+  margin: 18px auto;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #fffdfc);
+  box-shadow: var(--shadow)
+}
+
+.input,
+textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  font-size: 15px;
+  margin-top: 8px
+}
+
+textarea {
+  min-height: 180px;
+  resize: vertical;
+  font-family: 'Noto Nastaliq Urdu', serif
+}
+
+/* blog page */
+.blog-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px
+}
+
+.blog-article {
+  background: var(--card);
+  padding: 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow)
+}
+
+.blog-article h1 {
+  margin: 0;
+  font-family: 'Noto Nastaliq Urdu', serif;
+  font-size: 28px
+}
+
+.blog-article .body {
+  font-size: 18px;
+  line-height: 2.2;
+  font-family: 'Noto Nastaliq Urdu', serif;
+  direction: rtl
+}
+
+/* like/comment area */
+.controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px
+}
+
+.like-btn {
+  background: linear-gradient(90deg, var(--accent), #b20000);
+  color: #fff;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer
+}
+
+.unlike-btn {
+  background: #ddd;
+  color: #333
+}
+
+.count {
+  font-weight: 700;
+  color: #222;
+  margin-left: 6px
+}
+
+/* comments */
+.comments {
+  margin-top: 16px
+}
+
+.comment-box {
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 10px
+}
+
+.comment {
+  padding: 10px;
+  border-bottom: 1px solid #eee
+}
+
+.comment .who {
+  font-weight: 700;
+  color: #111
+}
+
+.comment .text {
+  margin-top: 6px;
+  color: #222;
+  white-space: pre-wrap
+}
+
+.comment .meta {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px
+}
+
+.reply {
+  margin-left: 14px;
+  border-left: 3px solid #eee;
+  padding-left: 10px;
+  margin-top: 8px
+}
+
+/* small screens */
+@media (max-width:720px) {
+  .site-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px
+  }
+
+  .brand {
+    gap: 8px
+  }
+
+  .site-title {
+    font-size: 18px
+  }
+
+  .grid {
+    gap: 12px
+  }
+
+  .blog-article h1 {
+    font-size: 22px
+  }
+}
+
+/* utility */
+.center {
+  text-align: center
+}
+
+.hidden {
+  display: none
+}
